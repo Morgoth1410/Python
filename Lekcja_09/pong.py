@@ -12,7 +12,7 @@ import math
 import random
 import pygame
 
-# stałe, można zmieniać
+# stałe, można zmieniać jak kto lubi
 WIDTH, HEIGHT = 400, 400
 FPS = 60
 WIN_SCORE = 11
@@ -23,14 +23,17 @@ PADDLE_SPEED = 10           # jak szybko jeździ paletka
 
 BALL_RADIUS = 10
 BALL_SPEED = 4
-BALL_SPEED_STEP = 0.25      # o ile piłka przyspiesza po każdym odbiciu (0 = nie przyspiesza)
+# o ile piłka przyspiesza po każdym odbiciu (0 = nie przyspiesza)
+BALL_SPEED_STEP = 0.25
 BALL_MAX_SPEED = 8
-MAX_BOUNCE_ANGLE = math.radians(60)  # największy kąt odbicia od paletki (w radianach)
-MAX_SERVE_ANGLE = 45        # największy kąt wylotu piłki na początku tury (w stopniach)
+# największy kąt odbicia od paletki (w radianach)
+MAX_BOUNCE_ANGLE = math.radians(60)
+# największy kąt wylotu piłki na początku tury (w stopniach)
+MAX_SERVE_ANGLE = 45
 SERVE_DELAY_MS = 500        # pauza przed ruszeniem piłki na początku tury
 
 AI_SPEED = 5                # wolniejszy niż gracz żeby dało się go pokonać
-AI_DEAD_ZONE = 5           # żeby komputer się nie trząsł przy małej różnicy
+AI_DEAD_ZONE = 10           # żeby komputer się nie trząsł przy małej różnicy
 
 
 class Paddle(pygame.sprite.Sprite):
@@ -76,7 +79,8 @@ class Ball(pygame.sprite.Sprite):
         direction to kierunek lotu po odbiciu (1 w prawo, -1 w lewo)
         """
         # offset: -1 to góra paletki, 0 środek, 1 dół
-        offset = (self.rect.centery - paddle.rect.centery) / (paddle.rect.height / 2)
+        offset = ((self.rect.centery - paddle.rect.centery)
+                  / (paddle.rect.height / 2))
         offset = max(-1.0, min(1.0, offset))
         angle = offset * MAX_BOUNCE_ANGLE
 
@@ -178,7 +182,8 @@ class Game:
         else:
             self.points_right += 1
             self.score_right.set_text(self.points_right)
-        self.serve_to_left = left_scored   # piłka leci w stronę tego kto zdobył punkt
+        # piłka leci w stronę tego kto zdobył punkt
+        self.serve_to_left = left_scored
 
         if WIN_SCORE in (self.points_left, self.points_right):
             self.end_game(winner='Left' if left_scored else 'Right')
@@ -222,17 +227,20 @@ class Game:
             return True
 
         keys = pygame.key.get_pressed()
-        self.paddle_left.move((int(keys[pygame.K_s]) - int(keys[pygame.K_w])) * PADDLE_SPEED)
+        move_left = int(keys[pygame.K_s]) - int(keys[pygame.K_w])
+        self.paddle_left.move(move_left * PADDLE_SPEED)
         if self.vs_computer:
             self.move_computer()
         else:
-            self.paddle_right.move((int(keys[pygame.K_DOWN]) - int(keys[pygame.K_UP])) * PADDLE_SPEED)
+            move_right = int(keys[pygame.K_DOWN]) - int(keys[pygame.K_UP])
+            self.paddle_right.move(move_right * PADDLE_SPEED)
         return True
 
     def move_computer(self):
         paddle = self.paddle_right
         # goni piłkę tylko jak leci w jego stronę a inaczej wraca na środek
-        target = self.ball.rect.centery if self.ball.velocity.x > 0 else HEIGHT // 2
+        target = (self.ball.rect.centery if self.ball.velocity.x > 0
+                  else HEIGHT // 2)
         diff = target - paddle.rect.centery
         if abs(diff) > AI_DEAD_ZONE:
             paddle.move(AI_SPEED if diff > 0 else -AI_SPEED)
@@ -248,9 +256,11 @@ class Game:
         self.ball.bounce_off_walls()
 
         # sprawdzamy kierunek lotu żeby piłka nie odbiła się od paletki dwa razy
-        if self.ball.velocity.x < 0 and pygame.sprite.collide_rect(self.ball, self.paddle_left):
+        if (self.ball.velocity.x < 0
+                and pygame.sprite.collide_rect(self.ball, self.paddle_left)):
             self.ball.bounce_off(self.paddle_left, direction=1)
-        elif self.ball.velocity.x > 0 and pygame.sprite.collide_rect(self.ball, self.paddle_right):
+        elif (self.ball.velocity.x > 0
+                and pygame.sprite.collide_rect(self.ball, self.paddle_right)):
             self.ball.bounce_off(self.paddle_right, direction=-1)
         elif self.ball.rect.right >= WIDTH:
             self.score_point(left_scored=True)
@@ -261,7 +271,8 @@ class Game:
     def draw(self):
         self.screen.fill('black')
         for y in range(0, HEIGHT, 20):   # przerywana linia środkowa
-            pygame.draw.line(self.screen, (80, 80, 80), (WIDTH // 2, y), (WIDTH // 2, y + 10), 2)
+            pygame.draw.line(self.screen, (80, 80, 80),
+                             (WIDTH // 2, y), (WIDTH // 2, y + 10), 2)
         self.sprites.draw(self.screen)
         self.messages.draw(self.screen)
         pygame.display.flip()
